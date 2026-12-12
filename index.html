@@ -1,0 +1,1344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Shahenshah vs. Machhar</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+    body {
+      background: #f1f5f9;
+      color: #0f172a;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100dvh;
+      width: 100vw;
+    }
+    #game-wrapper {
+      position: relative;
+      width: 100%;
+      max-width: 540px;
+      height: 100dvh;
+      background: #ffffff;
+      overflow: hidden;
+      box-shadow: 0 0 32px rgba(15, 23, 42, 0.14);
+      border-left: 1px solid #e2e8f0;
+      border-right: 1px solid #e2e8f0;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+    }
+    #hud {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+      z-index: 10;
+    }
+    .stat-pill {
+      background: rgba(255, 255, 255, 0.94);
+      border: 1.5px solid #cbd5e1;
+      padding: 6px 13px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 13px;
+      color: #0f172a;
+      letter-spacing: 0.4px;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.08);
+    }
+    .stat-pill span {
+      color: #ea580c;
+    }
+    #lives-pill {
+      font-size: 15px;
+      letter-spacing: 2px;
+    }
+    .overlay-screen {
+      position: absolute;
+      inset: 0;
+      background: rgba(255, 255, 255, 0.97);
+      backdrop-filter: blur(8px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      text-align: center;
+      z-index: 20;
+    }
+    .overlay-screen.hidden {
+      display: none;
+    }
+    h1 {
+      font-size: 26px;
+      font-weight: 900;
+      background: linear-gradient(135deg, #d97706, #ea580c);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+    p.subtitle {
+      color: #334155;
+      font-size: 13.5px;
+      max-width: 340px;
+      line-height: 1.45;
+      margin-bottom: 14px;
+    }
+    #intro-illustration {
+      width: 100%;
+      max-width: 340px;
+      height: 175px;
+      margin-bottom: 14px;
+      border-radius: 18px;
+      background: #f8fafc;
+      border: 1.5px solid #e2e8f0;
+      box-shadow: inset 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #f59e0b, #ea580c);
+      color: #fff;
+      border: none;
+      padding: 13px 38px;
+      font-size: 18px;
+      font-weight: 800;
+      border-radius: 999px;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(234, 88, 12, 0.35);
+      transition: transform 0.12s ease;
+    }
+    .btn-primary:active {
+      transform: scale(0.95);
+    }
+    .audio-fallback {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid #e2e8f0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      width: 100%;
+      max-width: 340px;
+    }
+    .audio-fallback small {
+      color: #64748b;
+      font-size: 11px;
+      line-height: 1.35;
+    }
+    .file-row {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+    }
+    .btn-small {
+      background: #f8fafc;
+      border: 1.5px solid #cbd5e1;
+      color: #1e293b;
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      flex: 1;
+    }
+    .btn-small.loaded {
+      border-color: #16a34a;
+      background: #f0fdf4;
+      color: #15803d;
+    }
+    .final-score-box {
+      background: #fffbeb;
+      border: 2px solid #f59e0b;
+      border-radius: 16px;
+      padding: 16px 28px;
+      margin-bottom: 22px;
+    }
+    .final-score-box .big-num {
+      font-size: 42px;
+      font-weight: 900;
+      color: #ea580c;
+      line-height: 1.1;
+    }
+    #drag-hint {
+      position: absolute;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.06);
+      border: 1px solid #cbd5e1;
+      color: #475569;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      pointer-events: none;
+      z-index: 12;
+      white-space: nowrap;
+    }
+  </style>
+</head>
+<body>
+  <div id="game-wrapper">
+    <div id="hud">
+      <div class="stat-pill">KILLS: <span id="score-val">0</span></div>
+      <div class="stat-pill">STREAK: <span id="streak-val">0</span></div>
+      <div class="stat-pill" id="lives-pill">❤️❤️❤️</div>
+    </div>
+
+    <canvas id="gameCanvas"></canvas>
+
+    <div id="drag-hint">TOUCH &amp; DRAG TO AIM &bull; RELEASE TO SHOOT 🔥</div>
+
+    <!-- Start / Enter Game Screen -->
+    <div id="start-overlay" class="overlay-screen">
+      <h1>Shahenshah vs. Machhar</h1>
+      <canvas id="intro-illustration" width="340" height="175"></canvas>
+      <p class="subtitle">
+        <strong>Touch &amp; drag</strong> anywhere to aim the beam from the bed, then <strong>release to shoot</strong> immediately!<br>
+        <strong>3 Lives:</strong> Miss a shot = Fire beam + 1 Life lost!
+      </p>
+      <button class="btn-primary" id="start-btn">PLAY GAME</button>
+
+      <div class="audio-fallback">
+        <small>Plays exact <code>shoot.ogg</code> ("mutthi") &amp; <code>miss.ogg</code> ("maa ka bhosda aag"). Optional local test loader:</small>
+        <div class="file-row">
+          <label class="btn-small" id="shoot-label">
+            Load Shoot Audio
+            <input type="file" id="shoot-file" accept="audio/*" hidden />
+          </label>
+          <label class="btn-small" id="miss-label">
+            Load Miss Audio
+            <input type="file" id="miss-file" accept="audio/*" hidden />
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <!-- Game Over Screen -->
+    <div id="gameover-overlay" class="overlay-screen hidden">
+      <h1>GAME OVER</h1>
+      <p class="subtitle">All 3 lives burned up! The mosquitoes survived.</p>
+      <div class="final-score-box">
+        <div style="font-size:12px; color:#64748b; font-weight:700; letter-spacing:1px;">TOTAL KILLS</div>
+        <div class="big-num" id="final-score">0</div>
+      </div>
+      <button class="btn-primary" id="replay-btn">REPLAY ↻</button>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const wrapper = document.getElementById('game-wrapper');
+
+    // --- DRAW INTRO ILLUSTRATION ON ENTER GAME SCREEN ---
+    function drawIntroScene() {
+      const ic = document.getElementById('intro-illustration');
+      if (!ic) return;
+      const ictx = ic.getContext('2d');
+      ictx.clearRect(0, 0, 340, 175);
+
+      ictx.strokeStyle = '#cbd5e1';
+      ictx.lineWidth = 2;
+      ictx.beginPath();
+      ictx.moveTo(16, 158);
+      ictx.lineTo(324, 158);
+      ictx.stroke();
+
+      // LEFT: AMITABH STICKMAN HOLDING PANTS FROM MIDDLE POINT & AIMING
+      ictx.save();
+      ictx.translate(78, 118);
+
+      ictx.fillStyle = 'rgba(15,23,42,0.12)';
+      ictx.beginPath();
+      ictx.ellipse(0, 40, 26, 6, 0, 0, Math.PI * 2);
+      ictx.fill();
+
+      ictx.strokeStyle = '#1e293b';
+      ictx.lineWidth = 4.5;
+      ictx.lineCap = 'round';
+      ictx.beginPath();
+      ictx.moveTo(-7, -12);
+      ictx.lineTo(-16, 15);
+      ictx.lineTo(-20, 38);
+      ictx.moveTo(7, -12);
+      ictx.lineTo(16, 15);
+      ictx.lineTo(20, 38);
+      ictx.stroke();
+
+      ictx.fillStyle = '#0f172a';
+      ictx.beginPath();
+      ictx.ellipse(-23, 38, 7, 3.8, 0, 0, Math.PI * 2);
+      ictx.ellipse(23, 38, 7, 3.8, 0, 0, Math.PI * 2);
+      ictx.fill();
+
+      ictx.fillStyle = '#334155';
+      ictx.strokeStyle = '#0f172a';
+      ictx.lineWidth = 2;
+      ictx.beginPath();
+      ictx.roundRect(-14, -28, 28, 17, 5);
+      ictx.fill();
+      ictx.stroke();
+
+      ictx.fillStyle = '#0f172a';
+      ictx.fillRect(-14, -27, 28, 5);
+      ictx.fillStyle = '#f59e0b';
+      ictx.fillRect(-2, -28, 8, 7);
+
+      ictx.strokeStyle = '#1e293b';
+      ictx.lineWidth = 5;
+      ictx.beginPath();
+      ictx.moveTo(0, -28);
+      ictx.lineTo(0, -60);
+      ictx.stroke();
+
+      ictx.strokeStyle = '#1e293b';
+      ictx.lineWidth = 4;
+      ictx.beginPath();
+      ictx.moveTo(0, -54);
+      ictx.lineTo(-20, -40);
+      ictx.lineTo(-3, -23);
+      ictx.moveTo(0, -54);
+      ictx.lineTo(20, -40);
+      ictx.lineTo(5, -23);
+      ictx.stroke();
+
+      ictx.fillStyle = '#eab676';
+      ictx.strokeStyle = '#78350f';
+      ictx.lineWidth = 1.2;
+      ictx.beginPath();
+      ictx.arc(-3, -23, 4.2, 0, Math.PI * 2);
+      ictx.fill();
+      ictx.stroke();
+      ictx.beginPath();
+      ictx.arc(5, -23, 4.2, 0, Math.PI * 2);
+      ictx.fill();
+      ictx.stroke();
+
+      const headY = -79;
+      ictx.fillStyle = '#e2e8f0';
+      ictx.strokeStyle = '#64748b';
+      ictx.lineWidth = 1.4;
+      ictx.beginPath();
+      ictx.ellipse(0, headY - 4, 17, 15, 0, Math.PI, Math.PI * 2);
+      ictx.fill();
+      ictx.stroke();
+      ictx.beginPath();
+      ictx.arc(-14, headY - 1, 6.5, 0, Math.PI * 2);
+      ictx.arc(14, headY - 1, 6.5, 0, Math.PI * 2);
+      ictx.fill();
+
+      ictx.fillStyle = '#eab676';
+      ictx.strokeStyle = '#9a3412';
+      ictx.lineWidth = 1.2;
+      ictx.beginPath();
+      ictx.ellipse(0, headY + 2, 13, 16, 0, 0, Math.PI * 2);
+      ictx.fill();
+      ictx.stroke();
+
+      ictx.fillStyle = '#cbd5e1';
+      ictx.beginPath();
+      ictx.moveTo(-14, headY - 7);
+      ictx.quadraticCurveTo(2, headY - 16, 15, headY - 6);
+      ictx.quadraticCurveTo(2, headY - 10, -14, headY - 7);
+      ictx.fill();
+
+      ictx.strokeStyle = '#1e293b';
+      ictx.lineWidth = 2.2;
+      ictx.beginPath();
+      ictx.moveTo(-7, headY - 4);
+      ictx.lineTo(-1, headY - 3);
+      ictx.moveTo(3, headY - 3);
+      ictx.lineTo(9, headY - 4);
+      ictx.stroke();
+
+      ictx.strokeStyle = '#b45309';
+      ictx.lineWidth = 1.5;
+      ictx.strokeRect(-8, headY - 1, 7, 5);
+      ictx.strokeRect(2, headY - 1, 7, 5);
+      ictx.beginPath();
+      ictx.moveTo(-1, headY + 1);
+      ictx.lineTo(2, headY + 1);
+      ictx.stroke();
+
+      ictx.fillStyle = '#0f172a';
+      ictx.fillRect(-4.5, headY + 0.5, 2.5, 2.5);
+      ictx.fillRect(5.5, headY + 0.5, 2.5, 2.5);
+
+      ictx.strokeStyle = '#9a3412';
+      ictx.lineWidth = 1.5;
+      ictx.beginPath();
+      ictx.moveTo(1, headY + 1);
+      ictx.lineTo(3, headY + 6);
+      ictx.lineTo(0, headY + 6.5);
+      ictx.stroke();
+
+      ictx.fillStyle = '#ffffff';
+      ictx.strokeStyle = '#64748b';
+      ictx.lineWidth = 1;
+      ictx.beginPath();
+      ictx.ellipse(1, headY + 9.5, 6.5, 2, 0, 0, Math.PI * 2);
+      ictx.fill();
+      ictx.stroke();
+
+      ictx.beginPath();
+      ictx.moveTo(-5.5, headY + 10.5);
+      ictx.quadraticCurveTo(1, headY + 20, 7.5, headY + 10.5);
+      ictx.quadraticCurveTo(1, headY + 13.5, -5.5, headY + 10.5);
+      ictx.fill();
+      ictx.stroke();
+
+      ictx.restore();
+
+      // DASHED AIM LINE FROM MIDDLE POINT OF PANTS TO SHOCKED MOSQUITO
+      ictx.save();
+      ictx.strokeStyle = '#ea580c';
+      ictx.setLineDash([6, 5]);
+      ictx.lineWidth = 2.5;
+      ictx.beginPath();
+      ictx.moveTo(86, 94);
+      ictx.lineTo(234, 58);
+      ictx.stroke();
+      ictx.setLineDash([]);
+
+      ictx.strokeStyle = 'rgba(239, 68, 68, 0.75)';
+      ictx.lineWidth = 2;
+      ictx.beginPath();
+      ictx.arc(248, 54, 24, 0, Math.PI * 2);
+      ictx.stroke();
+      ictx.restore();
+
+      // RIGHT: SHOCKED MOSQUITO LOOKING BACK AT AMITABH
+      ictx.save();
+      ictx.translate(248, 54);
+
+      ictx.fillStyle = 'rgba(148, 163, 184, 0.45)';
+      ictx.strokeStyle = '#64748b';
+      ictx.lineWidth = 1.2;
+      ictx.beginPath();
+      ictx.ellipse(2, -16, 13, 5.5, 0.35, 0, Math.PI * 2);
+      ictx.fill();
+      ictx.stroke();
+      ictx.beginPath();
+      ictx.ellipse(10, -13, 12, 5, 0.6, 0, Math.PI * 2);
+      ictx.fill();
+      ictx.stroke();
+
+      ictx.strokeStyle = '#334155';
+      ictx.lineWidth = 1.5;
+      ictx.beginPath();
+      ictx.moveTo(-2, 7); ictx.lineTo(-10, 18);
+      ictx.moveTo(3, 8); ictx.lineTo(2, 20);
+      ictx.moveTo(8, 7); ictx.lineTo(14, 18);
+      ictx.stroke();
+
+      ictx.fillStyle = '#1e293b';
+      ictx.beginPath();
+      ictx.ellipse(5, 2, 11, 6, -0.2, 0, Math.PI * 2);
+      ictx.fill();
+
+      ictx.fillStyle = '#0f172a';
+      ictx.beginPath();
+      ictx.arc(-7, -1, 6.5, 0, Math.PI * 2);
+      ictx.fill();
+
+      ictx.fillStyle = '#ffffff';
+      ictx.strokeStyle = '#0f172a';
+      ictx.lineWidth = 1.2;
+      ictx.beginPath();
+      ictx.arc(-10, -3, 4.5, 0, Math.PI * 2);
+      ictx.fill();
+      ictx.stroke();
+      ictx.beginPath();
+      ictx.arc(-4, -4, 4.2, 0, Math.PI * 2);
+      ictx.fill();
+      ictx.stroke();
+
+      ictx.fillStyle = '#0f172a';
+      ictx.beginPath();
+      ictx.arc(-11.5, -2.5, 1.5, 0, Math.PI * 2);
+      ictx.arc(-5.5, -3.5, 1.5, 0, Math.PI * 2);
+      ictx.fill();
+
+      ictx.fillStyle = '#ef4444';
+      ictx.beginPath();
+      ictx.ellipse(-9, 3.5, 2.5, 3.2, 0, 0, Math.PI * 2);
+      ictx.fill();
+
+      ictx.fillStyle = '#38bdf8';
+      ictx.beginPath();
+      ictx.moveTo(-2, -12);
+      ictx.quadraticCurveTo(2, -7, -2, -6);
+      ictx.quadraticCurveTo(-6, -7, -2, -12);
+      ictx.fill();
+
+      ictx.fillStyle = '#ffffff';
+      ictx.strokeStyle = '#0f172a';
+      ictx.lineWidth = 1.6;
+      ictx.beginPath();
+      ictx.roundRect(14, -42, 68, 24, 10);
+      ictx.fill();
+      ictx.stroke();
+
+      ictx.fillStyle = '#dc2626';
+      ictx.font = '900 12px sans-serif';
+      ictx.textAlign = 'center';
+      ictx.fillText('WTH?! 😱', 48, -26);
+
+      ictx.restore();
+    }
+
+    // --- EXACT AUDIO TIMESTAMPS FOR USER'S CLIPS ---
+    // Based on the exact Ogg packet & audio timeline of the two uploaded files:
+    // 1) shoot.ogg (~8.306s):
+    //    - 5.65s to 6.80s is "mutthi" (and 7.75s to 8.20s at the very end was "aag", which is why the previous end-of-file search played "aag"!)
+    // 2) miss.ogg (~4.266s):
+    //    - 1.80s to 4.18s is the full "maa ka bhosda aag" phrase (the previous threshold skipped the softer "maa" at 1.80s-2.05s and cut off "aag" at 4.0s!)
+    let audioCtx = null;
+    let shootBuffer = null;
+    let missBuffer = null;
+    let shootSlice = { offset: 5.62, duration: 1.18 };
+    let missSlice = { offset: 1.78, duration: 2.42 };
+
+    const shootFallback = new Audio('shoot.ogg');
+    const missFallback = new Audio('miss.ogg');
+
+    function ensureAudioCtx() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    function computeExactSlices(audioBuffer, isMiss) {
+      const totalDur = audioBuffer.duration;
+      // If user uploads an already-trimmed short clip (< 2.6s), play from the start
+      if (totalDur <= 2.6) {
+        return { offset: 0, duration: totalDur };
+      }
+      if (!isMiss) {
+        // In the 8.306s shoot clip: "mutthi" is at ~5.62s..6.80s (strictly before the 7.7s "aag" sound)
+        const scale = totalDur / 8.306;
+        return {
+          offset: Math.max(0, 5.62 * scale),
+          duration: Math.min(1.18 * scale, totalDur - 5.62 * scale)
+        };
+      } else {
+        // In the 4.266s miss clip: "maa ka bhosda aag" starts at ~1.78s ("maa") and runs to the end (~4.20s, "aag")
+        const scale = totalDur / 4.266;
+        const start = Math.max(0, 1.78 * scale);
+        return {
+          offset: start,
+          duration: Math.max(0.5, totalDur - start - 0.04)
+        };
+      }
+    }
+
+    async function loadAudioBufferFromUrl(url, isMiss) {
+      try {
+        ensureAudioCtx();
+        const resp = await fetch(url);
+        if (!resp.ok) return;
+        const arrayBuf = await resp.arrayBuffer();
+        const decoded = await audioCtx.decodeAudioData(arrayBuf);
+        if (isMiss) {
+          missBuffer = decoded;
+          missSlice = computeExactSlices(decoded, true);
+        } else {
+          shootBuffer = decoded;
+          shootSlice = computeExactSlices(decoded, false);
+        }
+      } catch (e) {}
+    }
+
+    async function loadAudioBufferFromFile(file, isMiss) {
+      try {
+        ensureAudioCtx();
+        const arrayBuf = await file.arrayBuffer();
+        const decoded = await audioCtx.decodeAudioData(arrayBuf);
+        if (isMiss) {
+          missBuffer = decoded;
+          missSlice = computeExactSlices(decoded, true);
+          document.getElementById('miss-label').classList.add('loaded');
+        } else {
+          shootBuffer = decoded;
+          shootSlice = computeExactSlices(decoded, false);
+          document.getElementById('shoot-label').classList.add('loaded');
+        }
+      } catch (e) {}
+    }
+
+    document.getElementById('shoot-file').addEventListener('change', (e) => {
+      if (e.target.files[0]) {
+        shootFallback.src = URL.createObjectURL(e.target.files[0]);
+        loadAudioBufferFromFile(e.target.files[0], false);
+      }
+    });
+
+    document.getElementById('miss-file').addEventListener('change', (e) => {
+      if (e.target.files[0]) {
+        missFallback.src = URL.createObjectURL(e.target.files[0]);
+        loadAudioBufferFromFile(e.target.files[0], true);
+      }
+    });
+
+    function playFallbackTone(isMiss) {
+      try {
+        ensureAudioCtx();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = isMiss ? 'sawtooth' : 'triangle';
+        osc.frequency.setValueAtTime(isMiss ? 150 : 540, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(isMiss ? 55 : 180, audioCtx.currentTime + 0.25);
+        gain.gain.setValueAtTime(0.25, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.25);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.25);
+      } catch (err) {}
+    }
+
+    function triggerShootSound() {
+      ensureAudioCtx();
+      if (shootBuffer) {
+        const src = audioCtx.createBufferSource();
+        src.buffer = shootBuffer;
+        src.connect(audioCtx.destination);
+        src.start(0, shootSlice.offset, shootSlice.duration);
+      } else {
+        shootFallback.currentTime = shootSlice.offset;
+        shootFallback.play().catch(() => playFallbackTone(false));
+      }
+    }
+
+    function triggerMissSound() {
+      ensureAudioCtx();
+      if (missBuffer) {
+        const src = audioCtx.createBufferSource();
+        src.buffer = missBuffer;
+        src.connect(audioCtx.destination);
+        src.start(0, missSlice.offset, missSlice.duration);
+      } else {
+        missFallback.currentTime = missSlice.offset;
+        missFallback.play().catch(() => playFallbackTone(true));
+      }
+    }
+
+    // --- CANVAS & RESIZE ---
+    let W = 360, H = 640;
+    function resize() {
+      const rect = wrapper.getBoundingClientRect();
+      W = rect.width;
+      H = rect.height;
+      canvas.width = W * window.devicePixelRatio;
+      canvas.height = H * window.devicePixelRatio;
+      ctx.setTransform(window.devicePixelRatio, 0, 0, window.devicePixelRatio, 0, 0);
+      // Position stationary bed near the LEFT corner
+      bedPos.x = Math.min(104, W * 0.26);
+      bedPos.y = H - 96;
+    }
+
+    // --- GAME STATE ---
+    let running = false;
+    let score = 0;
+    let streak = 0;
+    let lives = 3;
+    let shakeTime = 0;
+    let isAiming = false;
+
+    const bedPos = {
+      x: 104,
+      y: 540,
+      recoil: 0
+    };
+
+    let aimAngle = -Math.PI / 3;
+    const MIN_ANGLE = -Math.PI + 0.32;
+    const MAX_ANGLE = -0.16;
+    const AIM_SPEED = 0.048;
+
+    const mosquitoes = [];
+    const beams = [];
+    const particles = [];
+    const floatingTexts = [];
+
+    const keys = { left: false, right: false };
+
+    function updateHud() {
+      document.getElementById('score-val').textContent = score;
+      document.getElementById('streak-val').textContent = streak;
+      const hearts = '❤️'.repeat(Math.max(0, lives)) + '🤍'.repeat(Math.max(0, 3 - lives));
+      document.getElementById('lives-pill').textContent = hearts;
+    }
+
+    function spawnMosquito() {
+      const fromLeft = Math.random() < 0.5;
+      const speed = (1.5 + Math.random() * 2.2) * (fromLeft ? 1 : -1);
+      const minY = 68;
+      const maxY = H * 0.52;
+      const laneY = minY + Math.random() * (maxY - minY);
+
+      mosquitoes.push({
+        x: fromLeft ? -20 : W + 20,
+        y: laneY,
+        vx: speed,
+        radius: 18 + Math.random() * 5,
+        wingPhase: Math.random() * Math.PI * 2,
+        facingRight: fromLeft
+      });
+    }
+
+    function createExplosion(x, y, isFire) {
+      const count = isFire ? 30 : 18;
+      for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 1.5 + Math.random() * (isFire ? 6.5 : 4.2);
+        particles.push({
+          x, y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - (isFire ? 1.5 : 0),
+          life: 1,
+          decay: 0.025 + Math.random() * 0.03,
+          size: isFire ? (4 + Math.random() * 6) : (2 + Math.random() * 4),
+          color: isFire
+            ? ['#ff4500', '#ff8c00', '#facc15', '#ef4444'][Math.floor(Math.random() * 4)]
+            : ['#0284c7', '#38bdf8', '#f59e0b'][Math.floor(Math.random() * 3)]
+        });
+      }
+    }
+
+    function addFloatingText(text, x, y, color) {
+      floatingTexts.push({ text, x, y, color, life: 1 });
+    }
+
+    function triggerGameOver() {
+      running = false;
+      isAiming = false;
+      document.getElementById('final-score').textContent = score;
+      setTimeout(() => {
+        document.getElementById('gameover-overlay').classList.remove('hidden');
+      }, 450);
+    }
+
+    function findRayHit(ox, oy, dx, dy) {
+      let hitIndex = -1;
+      let minDist = Infinity;
+
+      for (let i = 0; i < mosquitoes.length; i++) {
+        const m = mosquitoes[i];
+        const fx = m.x - ox;
+        const fy = m.y - oy;
+        const proj = fx * dx + fy * dy;
+        if (proj <= 0) continue;
+
+        const perpSq = (fx * fx + fy * fy) - proj * proj;
+        const hitRad = m.radius + 13;
+        if (perpSq <= hitRad * hitRad && proj < minDist) {
+          minDist = proj;
+          hitIndex = i;
+        }
+      }
+      return { hitIndex, dist: minDist };
+    }
+
+    function getScreenBoundaryPoint(ox, oy, dx, dy) {
+      let tMin = Infinity;
+      if (dy < -1e-5) {
+        const tTop = (0 - oy) / dy;
+        if (tTop > 0 && tTop < tMin) tMin = tTop;
+      }
+      if (dx < -1e-5) {
+        const tLeft = (0 - ox) / dx;
+        if (tLeft > 0 && tLeft < tMin) tMin = tLeft;
+      } else if (dx > 1e-5) {
+        const tRight = (W - ox) / dx;
+        if (tRight > 0 && tRight < tMin) tMin = tRight;
+      }
+      return { x: ox + dx * tMin, y: oy + dy * tMin };
+    }
+
+    function fireShot() {
+      if (!running) return;
+      bedPos.recoil = 9;
+
+      const originX = bedPos.x;
+      const originY = bedPos.y - 15;
+      const dx = Math.cos(aimAngle);
+      const dy = Math.sin(aimAngle);
+
+      const { hitIndex } = findRayHit(originX, originY, dx, dy);
+
+      if (hitIndex !== -1) {
+        const target = mosquitoes[hitIndex];
+        mosquitoes.splice(hitIndex, 1);
+        score++;
+        streak++;
+        updateHud();
+
+        triggerShootSound();
+        createExplosion(target.x, target.y, false);
+        addFloatingText('DIRECT HIT!', target.x, target.y - 14, '#0284c7');
+
+        beams.push({
+          x1: originX,
+          y1: originY,
+          x2: target.x,
+          y2: target.y,
+          isFire: false,
+          life: 1
+        });
+
+        while (mosquitoes.length < 5) spawnMosquito();
+      } else {
+        lives--;
+        streak = 0;
+        shakeTime = 16;
+        updateHud();
+
+        triggerMissSound();
+        const edgePt = getScreenBoundaryPoint(originX, originY, dx, dy);
+        createExplosion(edgePt.x, Math.max(18, edgePt.y), true);
+        addFloatingText('-1 ❤️ MISSED! 🔥', originX + dx * 95, originY + dy * 95, '#ea580c');
+
+        beams.push({
+          x1: originX,
+          y1: originY,
+          x2: edgePt.x,
+          y2: edgePt.y,
+          isFire: true,
+          life: 1
+        });
+
+        if (lives <= 0) {
+          triggerGameOver();
+        }
+      }
+    }
+
+    function drawStationaryBedAndPlayer(x, y) {
+      ctx.save();
+      ctx.translate(x, y + bedPos.recoil * 0.25);
+
+      const bedW = 164;
+
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.14)';
+      ctx.beginPath();
+      ctx.ellipse(0, 36, bedW * 0.56, 8, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#78350f';
+      ctx.strokeStyle = '#451a03';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(-bedW / 2 - 6, -26, 10, 58, 4);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.roundRect(bedW / 2 - 4, -14, 10, 46, 4);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#92400e';
+      ctx.beginPath();
+      ctx.roundRect(-bedW / 2, 10, bedW, 12, 3);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#f8fafc';
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.roundRect(-bedW / 2 + 2, -4, bedW - 4, 15, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#2563eb';
+      ctx.fillRect(-bedW / 2 + 4, 3, bedW - 8, 7);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.ellipse(-50, -8, 22, 9, -0.1, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Stickman lying on bed
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 4.8;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(14, -10);
+      ctx.lineTo(48, -12);
+      ctx.lineTo(68, -10);
+      ctx.moveTo(14, -7);
+      ctx.lineTo(46, -6);
+      ctx.lineTo(66, -6);
+      ctx.stroke();
+
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.ellipse(70, -12, 4, 7, 0.2, 0, Math.PI * 2);
+      ctx.ellipse(68, -6, 4, 6, 0.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#334155';
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(-13, -17, 28, 13, 5);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(-4, -17, 5, 13);
+      ctx.fillStyle = '#f59e0b';
+      ctx.fillRect(-5, -16, 7, 7);
+
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 5.2;
+      ctx.beginPath();
+      ctx.moveTo(-31, -10);
+      ctx.lineTo(-13, -10);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(-26, -11);
+      ctx.quadraticCurveTo(-15, -27, -2, -15);
+      ctx.moveTo(-26, -9);
+      ctx.quadraticCurveTo(-13, -22, 2, -14);
+      ctx.stroke();
+
+      ctx.fillStyle = '#e0a96d';
+      ctx.strokeStyle = '#78350f';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.arc(-2, -15, 4.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(2, -14, 4.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Amitabh Bachchan face
+      ctx.save();
+      ctx.translate(-50, -18);
+      ctx.rotate(-0.26);
+
+      ctx.fillStyle = '#e2e8f0';
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.ellipse(-2, -4, 18, 16, 0, Math.PI * 0.85, Math.PI * 2.15);
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(-14, 0, 7, 0, Math.PI * 2);
+      ctx.arc(13, -3, 6, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#eab676';
+      ctx.strokeStyle = '#9a3412';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.ellipse(0, 2, 13, 17, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#cbd5e1';
+      ctx.beginPath();
+      ctx.moveTo(-14, -7);
+      ctx.quadraticCurveTo(2, -16, 15, -6);
+      ctx.quadraticCurveTo(2, -10, -14, -7);
+      ctx.fill();
+
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 2.3;
+      ctx.beginPath();
+      ctx.moveTo(-8, -4);
+      ctx.lineTo(-2, -3);
+      ctx.moveTo(3, -3);
+      ctx.lineTo(9, -4);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#b45309';
+      ctx.lineWidth = 1.6;
+      ctx.strokeRect(-9, -1, 7, 5);
+      ctx.strokeRect(2, -1, 7, 5);
+      ctx.beginPath();
+      ctx.moveTo(-2, 1);
+      ctx.lineTo(2, 1);
+      ctx.stroke();
+
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(-6, -0.5, 2.5, 2.5);
+      ctx.fillRect(5, -0.5, 2.5, 2.5);
+
+      ctx.strokeStyle = '#9a3412';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(0, 1);
+      ctx.lineTo(-1.5, 6.5);
+      ctx.lineTo(2, 6.5);
+      ctx.stroke();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.ellipse(0, 9.5, 6.5, 2, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(-6.5, 10.5);
+      ctx.quadraticCurveTo(0, 21, 6.5, 10.5);
+      ctx.quadraticCurveTo(0, 13.5, -6.5, 10.5);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#991b1b';
+      ctx.fillRect(-3, 11, 6, 1.8);
+
+      ctx.restore();
+      ctx.restore();
+    }
+
+    function drawMosquito(m, time) {
+      ctx.save();
+      ctx.translate(m.x, m.y);
+      if (!m.facingRight) {
+        ctx.scale(-1, 1);
+      }
+
+      const wingAngle = Math.sin(time * 0.065 + m.wingPhase) * 0.55;
+      ctx.fillStyle = 'rgba(148, 163, 184, 0.45)';
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 1;
+      ctx.save();
+      ctx.rotate(-0.3 + wingAngle);
+      ctx.beginPath();
+      ctx.ellipse(-2, -10, 11, 4.5, -0.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(-4, 4); ctx.lineTo(-9, 13);
+      ctx.moveTo(0, 4); ctx.lineTo(-2, 14);
+      ctx.moveTo(4, 4); ctx.lineTo(6, 13);
+      ctx.stroke();
+
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath();
+      ctx.ellipse(-3, 0, 9.5, 4.8, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(7, -1, 4.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath();
+      ctx.arc(8, -2, 2.1, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = '#dc2626';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(10, 0);
+      ctx.lineTo(19, 1);
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    function drawBeam(b) {
+      ctx.save();
+      if (!b.isFire) {
+        ctx.strokeStyle = `rgba(2, 132, 199, ${b.life * 0.45})`;
+        ctx.lineWidth = 14 * b.life;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(b.x1, b.y1);
+        ctx.lineTo(b.x2, b.y2);
+        ctx.stroke();
+
+        ctx.strokeStyle = `rgba(14, 165, 233, ${b.life})`;
+        ctx.lineWidth = 6 * b.life;
+        ctx.beginPath();
+        ctx.moveTo(b.x1, b.y1);
+        ctx.lineTo(b.x2, b.y2);
+        ctx.stroke();
+
+        ctx.strokeStyle = `rgba(255, 255, 255, ${b.life})`;
+        ctx.lineWidth = 2.5 * b.life;
+        ctx.beginPath();
+        ctx.moveTo(b.x1, b.y1);
+        ctx.lineTo(b.x2, b.y2);
+        ctx.stroke();
+      } else {
+        const segments = 20;
+        const vx = b.x2 - b.x1;
+        const vy = b.y2 - b.y1;
+        const len = Math.hypot(vx, vy) || 1;
+        const nx = -vy / len;
+        const ny = vx / len;
+
+        ctx.strokeStyle = `rgba(220, 38, 38, ${b.life * 0.85})`;
+        ctx.lineWidth = 28 * b.life;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(b.x1, b.y1);
+        for (let i = 1; i <= segments; i++) {
+          const t = i / segments;
+          const jitter = (Math.random() - 0.5) * 24 * b.life;
+          ctx.lineTo(b.x1 + vx * t + nx * jitter, b.y1 + vy * t + ny * jitter);
+        }
+        ctx.stroke();
+
+        ctx.strokeStyle = `rgba(249, 115, 22, ${b.life})`;
+        ctx.lineWidth = 15 * b.life;
+        ctx.beginPath();
+        ctx.moveTo(b.x1, b.y1);
+        for (let i = 1; i <= segments; i++) {
+          const t = i / segments;
+          const jitter = (Math.random() - 0.5) * 14 * b.life;
+          ctx.lineTo(b.x1 + vx * t + nx * jitter, b.y1 + vy * t + ny * jitter);
+        }
+        ctx.stroke();
+
+        ctx.strokeStyle = `rgba(254, 240, 138, ${b.life})`;
+        ctx.lineWidth = 5.5 * b.life;
+        ctx.beginPath();
+        ctx.moveTo(b.x1, b.y1);
+        for (let i = 1; i <= segments; i++) {
+          const t = i / segments;
+          const jitter = (Math.random() - 0.5) * 6 * b.life;
+          ctx.lineTo(b.x1 + vx * t + nx * jitter, b.y1 + vy * t + ny * jitter);
+        }
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function updateAndDraw(time) {
+      requestAnimationFrame(updateAndDraw);
+
+      ctx.save();
+      if (shakeTime > 0) {
+        shakeTime--;
+        ctx.translate((Math.random() - 0.5) * 10, (Math.random() - 0.5) * 10);
+      }
+
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, W, H);
+
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(0, bedPos.y + 34);
+      ctx.lineTo(W, bedPos.y + 34);
+      ctx.stroke();
+
+      if (running) {
+        if (keys.left) aimAngle -= AIM_SPEED;
+        if (keys.right) aimAngle += AIM_SPEED;
+        aimAngle = Math.min(Math.max(aimAngle, MIN_ANGLE), MAX_ANGLE);
+      }
+      if (bedPos.recoil > 0) bedPos.recoil *= 0.78;
+
+      if (running) {
+        const ox = bedPos.x;
+        const oy = bedPos.y - 15;
+        const dx = Math.cos(aimAngle);
+        const dy = Math.sin(aimAngle);
+        const edge = getScreenBoundaryPoint(ox, oy, dx, dy);
+
+        // Highlight aim line brighter when actively dragging to aim!
+        ctx.strokeStyle = isAiming ? 'rgba(234, 88, 12, 0.72)' : 'rgba(234, 88, 12, 0.28)';
+        ctx.setLineDash([7, 7]);
+        ctx.lineWidth = isAiming ? 3.2 : 2.2;
+        ctx.beginPath();
+        ctx.moveTo(ox, oy);
+        ctx.lineTo(edge.x, edge.y);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = isAiming ? '#dc2626' : '#ea580c';
+        ctx.beginPath();
+        ctx.arc(ox + dx * 16, oy + dy * 16, isAiming ? 5.5 : 4.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      for (let i = mosquitoes.length - 1; i >= 0; i--) {
+        const m = mosquitoes[i];
+        m.x += m.vx;
+        if (m.x < -35 || m.x > W + 35) {
+          mosquitoes.splice(i, 1);
+          spawnMosquito();
+          continue;
+        }
+        drawMosquito(m, time);
+      }
+
+      for (let i = beams.length - 1; i >= 0; i--) {
+        const b = beams[i];
+        drawBeam(b);
+        b.life -= b.isFire ? 0.045 : 0.08;
+        if (b.life <= 0) beams.splice(i, 1);
+      }
+
+      drawStationaryBedAndPlayer(bedPos.x, bedPos.y);
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.life -= p.decay;
+        if (p.life <= 0) {
+          particles.splice(i, 1);
+          continue;
+        }
+        ctx.globalAlpha = p.life;
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+
+      for (let i = floatingTexts.length - 1; i >= 0; i--) {
+        const ft = floatingTexts[i];
+        ft.y -= 1.2;
+        ft.life -= 0.025;
+        if (ft.life <= 0) {
+          floatingTexts.splice(i, 1);
+          continue;
+        }
+        ctx.globalAlpha = ft.life;
+        ctx.fillStyle = ft.color;
+        ctx.font = '800 16px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(ft.text, ft.x, ft.y);
+        ctx.globalAlpha = 1;
+      }
+
+      ctx.restore();
+    }
+
+    // --- CONTROLS: DRAG TO AIM, RELEASE TO SHOOT IMMEDIATELY! ---
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = true;
+      if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = true;
+      if ((e.key === ' ' || e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') && !e.repeat) {
+        fireShot();
+      }
+    });
+    window.addEventListener('keyup', (e) => {
+      if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = false;
+      if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = false;
+    });
+
+    function updateAimFromPointer(clientX, clientY) {
+      const rect = canvas.getBoundingClientRect();
+      const px = clientX - rect.left;
+      const py = clientY - rect.top;
+      const ox = bedPos.x;
+      const oy = bedPos.y - 15;
+      const ang = Math.atan2(Math.min(py, oy - 12) - oy, px - ox);
+      aimAngle = Math.min(Math.max(ang, MIN_ANGLE), MAX_ANGLE);
+    }
+
+    // Touch / drag anywhere to aim -> release finger/mouse to shoot immediately!
+    canvas.addEventListener('pointerdown', (e) => {
+      if (!running) return;
+      isAiming = true;
+      canvas.setPointerCapture(e.pointerId);
+      updateAimFromPointer(e.clientX, e.clientY);
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      if (!running || !isAiming) return;
+      updateAimFromPointer(e.clientX, e.clientY);
+    });
+
+    function releaseAndFire(e) {
+      if (!running || !isAiming) return;
+      updateAimFromPointer(e.clientX, e.clientY);
+      isAiming = false;
+      fireShot();
+    }
+
+    canvas.addEventListener('pointerup', releaseAndFire);
+    canvas.addEventListener('pointercancel', () => { isAiming = false; });
+
+    window.addEventListener('load', () => {
+      drawIntroScene();
+      loadAudioBufferFromUrl('shoot.ogg', false);
+      loadAudioBufferFromUrl('miss.ogg', true);
+    });
+
+    function startNewGame() {
+      ensureAudioCtx();
+      if (!shootBuffer) loadAudioBufferFromUrl('shoot.ogg', false);
+      if (!missBuffer) loadAudioBufferFromUrl('miss.ogg', true);
+
+      score = 0;
+      streak = 0;
+      lives = 3;
+      isAiming = false;
+      aimAngle = -Math.PI / 3;
+      updateHud();
+
+      beams.length = 0;
+      particles.length = 0;
+      floatingTexts.length = 0;
+      mosquitoes.length = 0;
+      for (let i = 0; i < 6; i++) spawnMosquito();
+
+      document.getElementById('start-overlay').classList.add('hidden');
+      document.getElementById('gameover-overlay').classList.add('hidden');
+      running = true;
+    }
+
+    document.getElementById('start-btn').addEventListener('click', startNewGame);
+    document.getElementById('replay-btn').addEventListener('click', startNewGame);
+
+    window.addEventListener('resize', resize);
+    resize();
+    drawIntroScene();
+    for (let i = 0; i < 5; i++) spawnMosquito();
+    requestAnimationFrame(updateAndDraw);
+  </script>
+</body>
+</html>
